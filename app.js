@@ -345,14 +345,22 @@ function mapSVG(o) {
   const tint = ['#e4e8f1', '#ebe7f3', '#e3eeea', '#efe9e2']; let k = 0;
   for (const [n, d] of Object.entries(M.countries))
     s += `<path d="${d}" fill="${fillOf(n, tint[k++ % 4])}" stroke="#aab4cb" stroke-width="1" stroke-linejoin="round" ${tapC ? `data-n="${n}"` : ''}/>`;
-  for (const [n, d] of Object.entries(M.states)) {
+  // Stadtstaaten zuletzt zeichnen, sonst decken Brandenburg und Niedersachsen Berlin und Bremen zu
+  const order = Object.entries(M.states).sort(([a], [b]) => STADTSTAATEN.includes(a) - STADTSTAATEN.includes(b));
+  for (const [n, d] of order) {
     const isBW = n === 'Baden-Württemberg';
-    const base = de ? '#ffffff' : (isBW ? '#ffffff' : '#f3efe4');
+    const base = de ? (STADTSTAATEN.includes(n) ? '#d6e2ff' : '#ffffff') : (isBW ? '#ffffff' : '#f3efe4');
     s += `<path d="${d}" fill="${fillOf(n, base)}" stroke="#6f80a8" stroke-width="${de ? 1.1 : 1.4}" stroke-linejoin="round" ${tapS || tapC ? `data-n="${tapS ? n : ''}"` : ''}/>`;
   }
   // Bodensee
   s += `<path d="${M.lake}" fill="#bfe0ff" stroke="#8fbfe8" stroke-width="1" pointer-events="none"/>`;
-  if (de) for (const [n, [a, b]] of Object.entries(HUBS)) if (o.hl === n || marks[n]) { const [x, y] = P('de', a, b); s += `<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="${fillOf(n, '#ffb020')}" stroke-width="5" pointer-events="none"/>`; }
+  // Stadtstaaten sind winzig: immer ein Umriss-Kreis, damit man sie findet; farbig, wenn gefragt oder markiert
+  if (de) for (const [n, [a, b]] of Object.entries(HUBS)) {
+    const [x, y] = P('de', a, b);
+    s += (o.hl === n || marks[n])
+      ? `<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="${fillOf(n, '#ffb020')}" stroke-width="5" pointer-events="none"/>`
+      : `<circle cx="${x}" cy="${y}" r="14" fill="none" stroke="#3b4a75" stroke-width="2.5" pointer-events="none"/>`;
+  }
   if (tapS && de) for (const [n, [a, b]] of Object.entries(HUBS)) { const [x, y] = P('de', a, b); s += `<circle cx="${x}" cy="${y}" r="16" fill="transparent" data-n="${n}"/>`; }
   if (de && (o.layer === 'seas' || o.seaHl)) for (const [n, [a, b]] of Object.entries(MEERE)) {
     const [x, y] = P('de', a, b), f = marks[n] === 'ok' ? '#3fcf7c' : marks[n] === 'bad' ? '#ff9b5c' : o.seaHl === n ? '#ffb020' : '#fff';
